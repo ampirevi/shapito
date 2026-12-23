@@ -1,0 +1,44 @@
+name: Update Shapito API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - '.github/workflows/update-worker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shapito-api-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test and deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: 360170cf44ff3b049d5b00aa364ec508
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          echo "::add-mask::$CLOUDFLARE_API_TOKEN"
+          export CLOUDFLARE_API_TOKEN
+          sed -i 's/REPLACE_WITH_D1_DATABASE_ID/501e1f4b-2f32-413f-a2b6-4c12ec9efcab/g' wrangler.toml
+          node --check index.mjs
+          node tests/flow.mjs
+          npx --yes wrangler@4 d1 migrations apply shapito --remote
+          npx --yes wrangler@4 deploy
+          curl --silent --show-error --fail --max-time 30 https://shapito-api.ms-huika2.workers.dev/api/state | jq -e 'has("members") and has("posts")' >/dev/null
