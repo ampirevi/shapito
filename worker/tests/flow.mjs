@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import worker from '../index.mjs';
 const db=new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('../migrations/0001_init.sql',import.meta.url),'utf8'));
+db.exec(readFileSync(new URL('../migrations/0002_visitors.sql',import.meta.url),'utf8'));
 const DB={prepare(sql){const stmt=db.prepare(sql);return {bind(...args){return {first:async()=>stmt.get(...args),all:async()=>({results:stmt.all(...args)}),run:async()=>stmt.run(...args)}},all:async()=>({results:stmt.all()})}}};
 const env={DB,SITE_ORIGIN:'https://demo.github.io',TELEGRAM_WEBHOOK_SECRET:'test-secret'};
 const ctx={waitUntil(){}};
@@ -15,7 +16,7 @@ globalThis.fetch=async (url,options)=>{
  const method=String(url).split('/').at(-1), body=JSON.parse(options.body);let result;
  if(method==='getChat'){result={type:'channel',id:body.chat_id==='@test_one'?1:2,username:body.chat_id.slice(1)}}
  else if(method==='getMe'){result={id:99}}
- else if(method==='getChatMember'){result=body.user_id===99?{status:'administrator'}:body.user_id===body.chat_id?{status:'creator'}:{status:'member'}}
+ else if(method==='getChatMember'){result=body.user_id===99?{status:'administrator'}:Number(body.user_id)===Number(body.chat_id)?{status:'creator'}:{status:'member'}}
  else if(method==='sendMessage'){sent.push(body.text);result={message_id:1}}
  else throw Error('Unexpected mock '+method);
  return new Response(JSON.stringify({ok:true,result}),{headers:{'Content-Type':'application/json'}});
@@ -40,3 +41,13 @@ let tasks=[];env.AI={run:async()=>({choices:[{message:{content:JSON.stringify([{
 
 for(const role of ["clown","mime","tightrope","fireeater","knife","ventriloquist","hypnotist","escape","announcer","shadow","balancer","musician"]) { const res=await request(role,'test_'+role,'New role');assert.equal(res.status,200,role); }
 assert.equal((await request('not_a_role','invalid_user','Invalid')).status,400); console.log('PASS: all 12 new roles accepted, unknown role rejected');
+
+let suggestion=await call('/api/suggest',{alias:'Гость',text:'Зрительская работа',url:'https://example.com/art'},{Origin:env.SITE_ORIGIN});assert.equal(suggestion.status,200);const sid=(await suggestion.json()).id;
+const dm=async(text,user)=>call('/telegram/webhook',{message:{chat:{type:'private',id:user},from:{id:user},text}},{'X-Telegram-Bot-Api-Secret-Token':'test-secret'});
+await dm('/approve '+sid,2);state=await(await call('/api/state')).json();assert.ok(!state.posts.some(p=>p.id==='guest:'+sid));
+await dm('/queue',1);assert.ok(sent.at(-1).includes(sid));
+await dm('/approve '+sid,1);await Promise.all(tasks);state=await(await call('/api/state')).json();assert.ok(state.posts.some(p=>p.id==='guest:'+sid&&p.comments.length===2));
+let vc=await call('/api/comment',{post_id:'guest:'+sid,alias:'Гость',text:'Страшно!'},{Origin:env.SITE_ORIGIN});assert.equal(vc.status,200);let cid=(await vc.json()).id;state=await(await call('/api/state')).json();assert.equal(state.posts.find(p=>p.id==='guest:'+sid).visitor_comments[0].text,'Страшно!');
+await dm('/hide '+cid,1);state=await(await call('/api/state')).json();assert.equal(state.posts.find(p=>p.id==='guest:'+sid).visitor_comments.length,0);
+let second=await call('/api/suggest',{alias:'Гость',text:'Другая работа',url:''},{Origin:env.SITE_ORIGIN});assert.equal(second.status,200);await dm('/reject '+(await second.json()).id,1);assert.equal((await call('/api/suggest',{alias:'Гость',text:'Спам'},{Origin:env.SITE_ORIGIN})).status,429);
+console.log('PASS: anonymous comments, moderation authorization, proposal queue, approval, rejection, comment removal and rate limits');
