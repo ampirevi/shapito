@@ -26,3 +26,6 @@ state=await(await call('/api/state')).json();assert.equal(state.posts.length,1);
 console.log('PASS: channel proof, webhook authentication, unique roles, duplicate update protection and feed');
 
 let tasks=[];env.AI={run:async()=>({choices:[{message:{content:JSON.stringify([{author:'Осветитель',text:'Свет интересный.'},{author:'Зритель',text:'Жду продолжения.'}])}}]})};ctx.waitUntil=p=>tasks.push(p);await update('test_one','Вторая работа',1,3);await Promise.all(tasks);state=await(await call('/api/state')).json();assert.equal(state.posts.find(p=>p.message_id===3).comments.length,2);console.log('PASS: mocked Workers AI generates two comments');
+
+for(const role of ["clown","mime","tightrope","fireeater","knife","ventriloquist","hypnotist","escape","announcer","shadow","balancer","musician"]) { const res=await request(role,'test_'+role,'New role');assert.equal(res.status,200,role); }
+assert.equal((await request('not_a_role','invalid_user','Invalid')).status,400); console.log('PASS: all 12 new roles accepted, unknown role rejected');
