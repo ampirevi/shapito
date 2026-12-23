@@ -24,3 +24,5 @@ await update('test_one','Первая работа',1,2);
 await update('test_two','Не должно появиться',2,2);
 state=await(await call('/api/state')).json();assert.equal(state.posts.length,1);assert.equal(state.posts[0].text,'Первая работа');assert.deepEqual(state.posts[0].comments,[]);
 console.log('PASS: channel proof, webhook authentication, unique roles, duplicate update protection and feed');
+
+let tasks=[];env.AI={run:async()=>({choices:[{message:{content:JSON.stringify([{author:'Осветитель',text:'Свет интересный.'},{author:'Зритель',text:'Жду продолжения.'}])}}]})};ctx.waitUntil=p=>tasks.push(p);await update('test_one','Вторая работа',1,3);await Promise.all(tasks);state=await(await call('/api/state')).json();assert.equal(state.posts.find(p=>p.message_id===3).comments.length,2);console.log('PASS: mocked Workers AI generates two comments');

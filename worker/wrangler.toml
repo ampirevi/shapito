@@ -3,9 +3,12 @@ main = "index.mjs"
 compatibility_date = "2026-12-01"
 [vars]
 SITE_ORIGIN = "https://ampirevi.github.io"
-AI_MODEL = "gpt-4.1-mini"
+AI_MODEL = "@cf/qwen/qwen3.8-27b"
 [[d1_databases]]
 binding = "DB"
 database_name = "shapito"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "migrations"
+
+[ai]
+binding = "AI"
