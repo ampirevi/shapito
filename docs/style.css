@@ -69,3 +69,13 @@ dialog::backdrop{background:#030002dc;backdrop-filter:blur(7px)}
 @keyframes entranceGlow{50%{box-shadow:0 0 42px #b3202e8e,inset 0 0 0 3px #21070a}}
 @media(max-width:760px){.top-controls{gap:5px}.top-controls .quiet{font-size:.64rem}.top-controls #backIntro{display:none}.hero-art{transform-origin:32% 40%}}
 @media(prefers-reduced-motion:reduce){.intro.open .hero-art,.stage-ripple,.entrance .primary{animation:none}}
+
+.visitor-panel{border-color:#85514b;background:radial-gradient(ellipse at 30% 0%,#38131d,#0c070a 75%)}
+.visitor-panel .primary{width:100%;margin-top:8px;white-space:normal}
+.visitor-comments{padding:18px 22px 21px;border:1px solid #39212a;background:#090609}
+.visitor-comments h4{font:1.16rem var(--serif);color:#c3a9a1;margin:0 0 10px}
+.visitor-reply{padding:12px 0;border-top:1px solid #2f1e25}.visitor-reply b{font-size:.76rem;color:#c39b92}.visitor-reply p{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0;color:#d8cbc5}
+.visitor-write summary{color:#cba18e;cursor:pointer;font-size:.88rem;min-height:32px}.visitor-write form{display:grid;gap:8px}.visitor-note,.visitor-status{font-size:.76rem;color:#a38b85;margin:0}
+.visitor-write input,.visitor-write textarea,dialog textarea{background:#080507;color:var(--text);border:1px solid #69333e;width:100%;padding:10px;font:inherit;resize:vertical;min-width:0}
+.visitor-write .primary{justify-self:start}
+#suggestDialog h2{font-size:clamp(2rem,7vw,3rem)}#suggestDialog label{color:#dcc8c0}#suggestDialog p{font-size:.85rem}
