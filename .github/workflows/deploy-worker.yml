@@ -44,7 +44,13 @@ jobs:
           [[ "$CF_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]] || { echo "Invalid account ID"; exit 1; }
           [[ "$DATABASE_ID" =~ ^[a-fA-F0-9-]{36}$ ]] || { echo "Invalid database ID"; exit 1; }
           [[ "$WORKER_URL" =~ ^https://shapito-api\.[a-z0-9-]+\.workers\.dev/?$ ]] || { echo "Invalid Worker URL"; exit 1; }
-          [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$TELEGRAM_BOT_TOKEN" ]] || { echo "Missing required GitHub Actions secrets"; exit 1; }
+          CF_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          TG_TOKEN="$(printf '%s' "$TELEGRAM_BOT_TOKEN" | tr -d '[:space:]')"
+          [[ "$CF_TOKEN" =~ ^[A-Za-z0-9_-]{20,}$ ]] || { echo "Invalid Cloudflare token format: copy only the API token"; exit 1; }
+          [[ "$TG_TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]+$ ]] || { echo "Invalid Telegram token format: copy only the bot token"; exit 1; }
+          echo "::add-mask::$CF_TOKEN"
+          echo "::add-mask::$TG_TOKEN"
+          printf 'CLOUDFLARE_API_TOKEN=%s\nTELEGRAM_BOT_TOKEN=%s\n' "$CF_TOKEN" "$TG_TOKEN" >> "$GITHUB_ENV"
           sed -i "s/REPLACE_WITH_D1_DATABASE_ID/$DATABASE_ID/g" wrangler.toml
       - name: Test application
         run: |
@@ -53,7 +59,6 @@ jobs:
       - name: Deploy D1 and Worker
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare_account_id }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
           npx --yes wrangler@4 d1 migrations apply shapito --remote
@@ -61,8 +66,6 @@ jobs:
       - name: Configure private secrets and Telegram webhook
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare_account_id }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           WORKER_URL: ${{ inputs.worker_url }}
         run: |
           set -euo pipefail
