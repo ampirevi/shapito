@@ -1,4 +1,4 @@
-const ROLES = new Set(['maestro','ticket','harlequin','jester','pierrot','strongman','illusionist','acrobat','puppeteer','fortune','tamer','trapeze']);
+const ROLES = new Set(['maestro','ticket','harlequin','jester','pierrot','strongman','illusionist','acrobat','puppeteer','fortune','tamer','trapeze','clown','mime','tightrope','fireeater','knife','ventriloquist','hypnotist','escape','announcer','shadow','balancer','musician']);
 const now=()=>Math.floor(Date.now()/1000);
 const channelName=v=>String(v||'').replace(/^@/,'').toLowerCase();
 const validChannel=v=>/^[a-z][a-z0-9_]{3,31}$/.test(v);
