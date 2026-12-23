@@ -73,7 +73,7 @@ jobs:
           echo "::add-mask::$WEBHOOK_SECRET"
           printf '%s' "$TELEGRAM_BOT_TOKEN" | npx --yes wrangler@4 secret put TELEGRAM_BOT_TOKEN
           printf '%s' "$WEBHOOK_SECRET" | npx --yes wrangler@4 secret put TELEGRAM_WEBHOOK_SECRET
-          RESPONSE="$(curl --silent --show-error --fail-with-body --max-time 30 -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" --data-urlencode "url=${WORKER_URL%/}/telegram/webhook" --data-urlencode "secret_token=$WEBHOOK_SECRET" --data-urlencode 'allowed_updates=["channel_post","edited_channel_post"]')"
+          RESPONSE="$(curl --silent --show-error --fail-with-body --max-time 30 -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" --data-urlencode "url=${WORKER_URL%/}/telegram/webhook" --data-urlencode "secret_token=$WEBHOOK_SECRET" --data-urlencode 'allowed_updates=["message","channel_post","edited_channel_post"]')"
           echo "$RESPONSE" | jq -e '.ok == true' >/dev/null
           curl --silent --show-error --fail --max-time 30 "${WORKER_URL%/}/api/state" | jq -e 'has("members") and has("posts")' >/dev/null
           echo "Worker and Telegram webhook verified. Configure docs/config.js with the Worker URL and bot username."

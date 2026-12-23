@@ -10,13 +10,24 @@ const ctx={waitUntil(){}};
 const call=async(path,body,headers={},method=body?'POST':'GET')=>worker.fetch(new Request('https://api.demo.test'+path,{method,headers:{'Content-Type':'application/json',...headers},body:body?JSON.stringify(body):undefined}),env,ctx);
 const request=async(role,channel,alias)=>call('/api/claim',{role,channel,alias,consent:true},{Origin:env.SITE_ORIGIN});
 const update=async(username,text,id=1,message=1,secret='test-secret')=>call('/telegram/webhook',{channel_post:{chat:{type:'channel',username,id},text,message_id:message,date:1700000000}},{'X-Telegram-Bot-Api-Secret-Token':secret});
+const sent=[];
+globalThis.fetch=async (url,options)=>{
+ const method=String(url).split('/').at(-1), body=JSON.parse(options.body);let result;
+ if(method==='getChat'){result={type:'channel',id:body.chat_id==='@test_one'?1:2,username:body.chat_id.slice(1)}}
+ else if(method==='getMe'){result={id:99}}
+ else if(method==='getChatMember'){result=body.user_id===99?{status:'administrator'}:body.user_id===body.chat_id?{status:'creator'}:{status:'member'}}
+ else if(method==='sendMessage'){sent.push(body.text);result={message_id:1}}
+ else throw Error('Unexpected mock '+method);
+ return new Response(JSON.stringify({ok:true,result}),{headers:{'Content-Type':'application/json'}});
+};
+const start=async(code,user,secret='test-secret')=>call('/telegram/webhook',{message:{chat:{type:'private',id:user},from:{id:user},text:'/start '+code}},{'X-Telegram-Bot-Api-Secret-Token':secret});
 let r=await request('jester','test_one','A');assert.equal(r.status,200);const a=(await r.json()).code;
 r=await request('jester','test_two','B');assert.equal(r.status,200);const b=(await r.json()).code;
-assert.equal((await update('test_one',a,1,1,'bad')).status,401);
-assert.equal((await update('wrong_channel',a,1)).status,200);
+assert.equal((await start(a,1,'bad')).status,401);
+assert.equal((await start(a,2)).status,200); assert.equal((await update('test_one',a,1)).status,200);
 assert.equal((await (await call('/api/state')).json()).members.length,0);
-assert.equal((await update('test_one',a,1)).status,200);
-assert.equal((await update('test_two',b,2)).status,200);
+assert.equal((await start(a,1)).status,200);
+assert.equal((await start(b,2)).status,200);
 let state=await(await call('/api/state')).json();assert.deepEqual(state.members,[{role:'jester',alias:'A',channel:'test_one'}]);assert.equal(state.posts.length,0);
 assert.equal((await request('jester','third_channel','C')).status,409);
 await update('test_one','Первая работа',1,2);
