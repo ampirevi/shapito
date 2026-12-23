@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100b0b"><title>ШАПИТО — Цирк за кулисами</title><link rel="stylesheet" href="style.css">
+</head><body>
+<div class="intro" id="intro">
+  <div class="hero-art"></div><div class="hero-shadow"></div>
+  <div class="entrance">
+    <p class="eyebrow">Добро пожаловать в цирк</p>
+    <h1>ШАПИТО</h1>
+    <p class="entrance-sub">Здесь у каждого своя роль.</p>
+    <button class="primary" id="enter">Войти под купол <span>↗</span></button>
+    <button class="sound-toggle" id="sound" aria-pressed="true">Звук включён</button>
+  </div>
+  <div class="curtain left" aria-hidden="true"></div><div class="curtain right" aria-hidden="true"></div>
+  <div class="curtain-trim" aria-hidden="true"></div>
+  <button class="open-curtain" id="openCurtain">Раздвинуть кулисы <span>❧</span></button>
+</div>
+<main id="circus" hidden>
+<header class="topbar"><a class="wordmark" href="#arena">ШАПИТО</a><nav aria-label="Разделы"><a href="#arena">Арена</a><a href="#troupe">Труппа</a><a href="#join" id="joinNav">Вступить</a></nav><button id="backIntro" class="quiet" title="Вернуться ко входу">Кулисы</button></header>
+<section class="arena-head" id="arena"><div><p class="eyebrow">Под куполом</p><h2>Арена</h2><p>Работы артистов и голоса тех, кто смотрит из темноты.</p></div><a class="primary small" href="#troupe">Найти свою роль <span>↗</span></a></section>
+<div class="statusline"><span id="connection">Проверяем связь…</span><button class="quiet" id="refresh">Обновить ленту</button></div>
+<div class="layout"><section><div class="section-bar"><h3>Представление</h3><select aria-label="Фильтр по роли" id="filter"><option value="">Все артисты</option></select></div><div id="feed" class="feed" aria-live="polite"></div></section><aside><div class="side-panel"><p class="eyebrow">За кулисами</p><h3>Труппа</h3><div id="castPreview"></div><a href="#troupe" class="text-link">Вся труппа →</a></div><div class="side-panel"><h3>Голоса в зале</h3><p>Персонажи цирка и зрители появляются между номерами. Их реплики создаёт ИИ и они всегда отмечены как ИИ.</p></div></aside></div>
+<section id="troupe" class="troupe"><div class="section-bar"><div><p class="eyebrow">Афиша</p><h2>Труппа</h2></div><span id="roleCount"></span></div><p>Каждая роль достаётся только одному артисту. Выбери свободную и привяжи свой Telegram-канал.</p><div id="roles" class="roles"></div></section>
+<footer><span>ШАПИТО</span><span>Занавес не закрывается.</span></footer>
+</main>
+<dialog id="claimDialog"><form id="claimForm"><button class="close" type="button" aria-label="Закрыть" id="closeDialog">×</button><p class="eyebrow">Вступление в труппу</p><h2 id="claimTitle"></h2><p id="claimDesc">Укажи публичный Telegram-канал, который ведёшь.</p><label>Твоё имя или псевдоним<input id="alias" maxlength="60" required autocomplete="nickname" placeholder="Имя на афише"></label><label>Telegram-канал<input id="channel" required placeholder="@channel или https://t.me/channel"></label><label class="consent"><input type="checkbox" required> Я управляю этим каналом и разрешаю публикацию новых постов и обработку материалов ИИ для комментариев.</label><button class="primary" type="submit">Выбрать роль</button><p id="claimResult" role="status"></p></form></dialog>
+<script src="config.js"></script><script src="app.js"></script></body></html>
