@@ -1,0 +1,82 @@
+name: Deploy Shapito API
+
+on:
+  workflow_dispatch:
+    inputs:
+      cloudflare_account_id:
+        description: Cloudflare account ID
+        required: true
+      database_id:
+        description: D1 database ID for shapito
+        required: true
+      worker_url:
+        description: HTTPS URL, https://shapito-api.YOUR-SUBDOMAIN.workers.dev
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shapito-api-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate inputs and credentials
+        env:
+          CF_ACCOUNT_ID: ${{ inputs.cloudflare_account_id }}
+          DATABASE_ID: ${{ inputs.database_id }}
+          WORKER_URL: ${{ inputs.worker_url }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$CF_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]] || { echo "Invalid account ID"; exit 1; }
+          [[ "$DATABASE_ID" =~ ^[a-fA-F0-9-]{36}$ ]] || { echo "Invalid database ID"; exit 1; }
+          [[ "$WORKER_URL" =~ ^https://shapito-api\.[a-z0-9-]+\.workers\.dev/?$ ]] || { echo "Invalid Worker URL"; exit 1; }
+          [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$TELEGRAM_BOT_TOKEN" ]] || { echo "Missing required GitHub Actions secrets"; exit 1; }
+          sed -i "s/REPLACE_WITH_D1_DATABASE_ID/$DATABASE_ID/g" wrangler.toml
+      - name: Test application
+        run: |
+          node --check index.mjs
+          node tests/flow.mjs
+      - name: Deploy D1 and Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare_account_id }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 d1 migrations apply shapito --remote
+          npx --yes wrangler@4 deploy
+      - name: Configure private secrets and Telegram webhook
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare_account_id }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          WORKER_URL: ${{ inputs.worker_url }}
+        run: |
+          set -euo pipefail
+          WEBHOOK_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$WEBHOOK_SECRET"
+          printf '%s' "$TELEGRAM_BOT_TOKEN" | npx --yes wrangler@4 secret put TELEGRAM_BOT_TOKEN
+          printf '%s' "$WEBHOOK_SECRET" | npx --yes wrangler@4 secret put TELEGRAM_WEBHOOK_SECRET
+          if [[ -n "$OPENAI_API_KEY" ]]; then
+            printf '%s' "$OPENAI_API_KEY" | npx --yes wrangler@4 secret put OPENAI_API_KEY
+          else
+            echo "OpenAI secret not supplied. AI comments are optional until configured."
+          fi
+          RESPONSE="$(curl --silent --show-error --fail-with-body --max-time 30 -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" --data-urlencode "url=${WORKER_URL%/}/telegram/webhook" --data-urlencode "secret_token=$WEBHOOK_SECRET" --data-urlencode 'allowed_updates=["channel_post","edited_channel_post"]')"
+          echo "$RESPONSE" | jq -e '.ok == true' >/dev/null
+          curl --silent --show-error --fail --max-time 30 "${WORKER_URL%/}/api/state" | jq -e 'has("members") and has("posts")' >/dev/null
+          echo "Worker and Telegram webhook verified. Configure docs/config.js with the Worker URL and bot username."
