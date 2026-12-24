@@ -7,14 +7,19 @@ const link=(text,url,cls)=>{let a=node('a',text,cls);a.href=url;a.target='_blank
 const roleName=id=>id==='guest'?'Гость арены':roles.find(r=>r[0]===id)?.[1]||id;
 const safeChannel=v=>String(v||'').replace(/^https?:\/\/t\.me\//i,'').replace(/^@/,'').replace(/\/$/,'').toLowerCase();
 const validChannel=v=>/^[a-z][a-z0-9_]{3,31}$/.test(v);
-let audioContext=null,ambienceTimer=null,ambientGain=null;
+let audioContext=null;
 function context(){if(!sound)return;let AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioContext||=(new AC());audioContext.resume().catch(()=>{});return audioContext}
 function tone(hz,when,duration,volume=.05,type='sine',endHz=hz){let a=context();if(!a)return;let o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(hz,when);o.frequency.exponentialRampToValueAtTime(Math.max(15,endHz),when+duration);g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(volume,when+Math.min(.07,duration/3));g.gain.exponentialRampToValueAtTime(.0001,when+duration);o.connect(g);g.connect(a.destination);o.start(when);o.stop(when+duration+.01)}
 function creak(){let a=context();if(!a)return;let t=a.currentTime;for(let i=0;i<5;i++)tone(65+i*17,t+i*.17,.65,.025,'sawtooth',31+i*9);tone(740,t+.9,1.3,.018,'triangle',220)}
 function bell(){let a=context();if(!a)return;let t=a.currentTime;for(let [f,g] of [[443,.045],[702,.022],[1070,.008]])tone(f,t,2,g,'sine',f*.997)}
-function ambience(){if(!sound||document.hidden)return;let a=context();if(!a)return;let t=a.currentTime;[110,130.81,164.81,155.56,116.54,110].forEach((f,i)=>{tone(f,t+i*.65,1.05,.013,'triangle');tone(f*2.008,t+i*.65,.8,.008,'sine')});tone(55,t,5,.018,'sine');if(Math.random()<.45)tone(610,t+4.4,1.6,.01,'sine',600)}
-function startAmbience(){if(!sound||ambienceTimer)return;ambience();ambienceTimer=setInterval(ambience,12500)}
-function toggleSound(){sound=!sound;for(let id of ['#sound','#arenaSound']){let el=$(id);if(el){el.textContent=sound?'Звук включён':'Звук выключен';el.setAttribute('aria-pressed',String(sound))}}if(!sound){window.speechSynthesis?.cancel();clearInterval(ambienceTimer);ambienceTimer=null;audioContext?.suspend().catch(()=>{})}else{context();startAmbience()}}
+// Supplied carnival recording, transcoded into eight consecutive parts.
+const musicFiles=Array.from({length:8},(_,i)=>'assets/carnival/part'+String(i).padStart(2,'0')+'.ogg');
+let musicIndex=0;
+const carnivalMusic=new Audio(musicFiles[0]);carnivalMusic.preload='metadata';carnivalMusic.volume=.38;
+const nextMusic=new Audio();nextMusic.preload='metadata';nextMusic.src=musicFiles[1];
+carnivalMusic.addEventListener('ended',()=>{musicIndex=(musicIndex+1)%musicFiles.length;carnivalMusic.src=musicFiles[musicIndex];nextMusic.src=musicFiles[(musicIndex+1)%musicFiles.length];if(sound)carnivalMusic.play().catch(()=>{});});
+function startAmbience(){if(sound&&carnivalMusic.paused)carnivalMusic.play().catch(()=>{});}
+function toggleSound(){sound=!sound;for(let id of ['#sound','#arenaSound']){let el=$(id);if(el){el.textContent=sound?'Звук включён':'Звук выключен';el.setAttribute('aria-pressed',String(sound))}}if(!sound){window.speechSynthesis?.cancel();carnivalMusic.pause();audioContext?.suspend().catch(()=>{})}else{context();startAmbience()}}
 function speak(){if(!sound)return;const fallback=()=>{if(!('speechSynthesis' in window))return;let u=new SpeechSynthesisUtterance('Welcome to the circus.');u.lang='en-GB';u.rate=.67;u.pitch=.35;let voices=speechSynthesis.getVoices();u.voice=voices.find(v=>/en[-_]GB/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));speechSynthesis.speak(u)};if(window.SHAPITO_VOICE_FILE){new Audio(window.SHAPITO_VOICE_FILE).play().catch(fallback)}else fallback()}
 function openCurtain(){if($('#intro').classList.contains('open'))return;$('#intro').classList.add('open');creak();startAmbience();speak()}
 $('#openCurtain').onclick=openCurtain;$('#sound').onclick=toggleSound;$('#arenaSound').onclick=toggleSound;
