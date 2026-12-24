@@ -40,8 +40,8 @@ function matte(source){
    if(cy<H-1){z=k+W;if(!seen[z]&&white(z)){seen[z]=1;queue[end++]=z}}
   }
   const edge=minX===0||maxX===W-1||minY===0||maxY===H-1;
-  const maskPaint=minX>=1150&&maxX<=1565&&minY>=80&&maxY<=470;
-  if(edge||(!maskPaint&&end>=20))for(let j=0;j<end;j++)mask[queue[j]]=1;
+  const maskPaint=(minX>=1150&&maxX<=1565&&minY>=80&&maxY<=470)||(minX>=1030&&maxX<=1375&&minY>=100&&maxY<=535)||(minX>=185&&maxX<=455&&minY>=560&&maxY<=810)||(minX>=1510&&maxX<=1635&&minY>=880&&maxY<=1025);
+  if(edge||(!maskPaint&&end>=55))for(let j=0;j<end;j++)mask[queue[j]]=1;
  }
  // Distance to the removed backdrop. A narrow, luminance-aware matte removes
  // antialiasing and white spill while leaving the dark thin suspension strings.
