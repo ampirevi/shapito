@@ -12,10 +12,11 @@ const regions=[
 {name:'leftMiddle',pivot:[275,808],points:[[249,784],[292,783],[299,822],[288,874],[269,912],[265,958],[272,1015],[293,1063],[312,1112],[311,1152],[270,1152],[260,1117],[245,1083],[232,1060],[225,1014],[221,965],[225,918],[240,861]]},
 {name:'leftIndex',pivot:[333,784],points:[[308,758],[359,758],[365,794],[351,845],[341,877],[344,920],[350,964],[352,1004],[363,1055],[363,1100],[348,1124],[333,1121],[318,1094],[308,1056],[302,1020],[300,980],[297,939],[303,900],[310,855]]},
 {name:'leftThumb',pivot:[447,746],points:[[407,705],[456,710],[481,740],[488,773],[493,808],[510,830],[511,855],[501,878],[503,905],[497,942],[494,959],[475,962],[464,945],[464,910],[467,879],[475,852],[454,819],[449,786],[431,762]]},
-{name:'rightThumb',pivot:[1534,720],points:[[1512,699],[1554,693],[1561,726],[1558,758],[1558,798],[1572,837],[1566,853],[1542,852],[1523,846],[1517,826],[1533,813],[1530,784],[1524,752]]},
-{name:'rightInner',pivot:[1580,767],points:[[1564,744],[1594,746],[1605,778],[1606,819],[1605,859],[1620,902],[1601,916],[1585,905],[1583,865],[1577,828],[1571,792]]},
-{name:'rightMiddle',pivot:[1610,785],points:[[1597,763],[1624,757],[1638,791],[1648,826],[1654,861],[1652,902],[1666,935],[1662,973],[1647,990],[1631,973],[1636,931],[1626,898],[1622,859],[1612,823]]},
-{name:'rightOuter',pivot:[1655,797],points:[[1637,776],[1663,779],[1691,801],[1702,823],[1710,863],[1709,897],[1711,925],[1694,940],[1680,923],[1680,896],[1677,865],[1661,837],[1647,820]]}
+ {name:'rightThumb',pivot:[1534,969],points:[[1518,950],[1551,951],[1555,980],[1555,1012],[1561,1045],[1567,1075],[1556,1101],[1530,1110],[1515,1098],[1537,1086],[1537,1055],[1530,1020],[1527,995]]},
+ {name:'rightInner',pivot:[1579,1001],points:[[1559,981],[1590,985],[1599,1009],[1596,1044],[1593,1077],[1583,1101],[1569,1129],[1556,1152],[1525,1152],[1553,1118],[1563,1085],[1568,1045],[1565,1013]]},
+ {name:'rightMiddle',pivot:[1609,1020],points:[[1591,995],[1623,1000],[1633,1032],[1635,1063],[1630,1086],[1615,1110],[1603,1138],[1593,1152],[1573,1152],[1587,1122],[1598,1091],[1602,1058],[1598,1028]]},
+ {name:'rightRing',pivot:[1640,1036],points:[[1621,1015],[1653,1018],[1664,1046],[1664,1074],[1665,1099],[1652,1130],[1649,1152],[1627,1152],[1630,1122],[1639,1088],[1634,1059],[1630,1040]]},
+ {name:'rightPinky',pivot:[1672,1050],points:[[1652,1030],[1681,1033],[1695,1053],[1700,1080],[1697,1114],[1702,1152],[1681,1152],[1677,1120],[1678,1088],[1664,1061]]}
 ];
 let base,parts=[],raf=0,last=0,targetX=0,targetY=0,x=0,y=0,ready=false;
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
@@ -27,14 +28,21 @@ function keyBackground(src){
   if(seen[i]||!white(i))continue;
   let read=0,end=1;queue[0]=i;seen[i]=1;
   while(read<end){const k=queue[read++],col=k%W;const n=[col>0?k-1:-1,col<W-1?k+1:-1,k>=W?k-W:-1,k<count-W?k+W:-1];for(const z of n){if(z>=0&&!seen[z]&&white(z)){seen[z]=1;queue[end++]=z}}}
-  if(end>110)for(let k=0;k<end;k++)transparent[queue[k]]=1;
+  if(end>110){
+   let minX=W,maxX=0,minY=H,maxY=0;
+   for(let j=0;j<end;j++){const v=queue[j],cx=v%W,cy=(v/W)|0;minX=Math.min(minX,cx);maxX=Math.max(maxX,cx);minY=Math.min(minY,cy);maxY=Math.max(maxY,cy)}
+   // Preserve the light paint and teeth: enclosed bright areas within the face
+   // belong to the artwork, not the studio backdrop.
+   const onFace=minX>=1160&&maxX<=1560&&minY>=95&&maxY<=450;
+   if(!onFace)for(let k=0;k<end;k++)transparent[queue[k]]=1;
+  }
  }
  for(let i=0;i<count;i++)if(transparent[i])px[i*4+3]=0;
  for(let i=0;i<count;i++){
   if(transparent[i])continue;
   const col=i%W,p=i*4,r=px[p],v=px[p+1],b=px[p+2],lo=Math.min(r,v,b),hi=Math.max(r,v,b);
   const adj=(col>0&&transparent[i-1])||(col<W-1&&transparent[i+1])||(i>=W&&transparent[i-W])||(i<count-W&&transparent[i+W]);
-  if(adj&&lo>188&&hi-lo<32){const a=clamp((240-lo)/58,.1,1);px[p+3]=Math.round(255*a);for(let j=0;j<3;j++)px[p+j]=clamp(Math.round((px[p+j]-255*(1-a))/a),0,255)}
+  if(adj&&lo>165&&hi-lo<36){const a=clamp((240-lo)/75,.05,1);px[p+3]=Math.round(255*a);for(let j=0;j<3;j++)px[p+j]=clamp(Math.round((px[p+j]-255*(1-a))/a),0,255)}
  }
  c.putImageData(data,0,0);
 }

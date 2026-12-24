@@ -15,7 +15,7 @@ function bell(){let a=context();if(!a)return;let t=a.currentTime;for(let [f,g] o
 // Supplied carnival recording, transcoded into eight consecutive parts.
 const musicFiles=Array.from({length:8},(_,i)=>'assets/carnival/part'+String(i).padStart(2,'0')+'.ogg');
 let musicIndex=0;
-const carnivalMusic=new Audio(musicFiles[0]);carnivalMusic.preload='metadata';carnivalMusic.volume=.38;
+const carnivalMusic=document.querySelector('#carnivalMusic')||new Audio();carnivalMusic.src=musicFiles[0];carnivalMusic.preload='metadata';carnivalMusic.volume=.38;
 const nextMusic=new Audio();nextMusic.preload='metadata';nextMusic.src=musicFiles[1];
 carnivalMusic.addEventListener('ended',()=>{musicIndex=(musicIndex+1)%musicFiles.length;carnivalMusic.src=musicFiles[musicIndex];nextMusic.src=musicFiles[(musicIndex+1)%musicFiles.length];if(sound)carnivalMusic.play().catch(()=>{});});
 function startAmbience(){if(sound&&carnivalMusic.paused)carnivalMusic.play().catch(()=>{});}
