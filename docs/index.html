@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100b0b"><title>ШАПИТО — Цирк за кулисами</title><link rel="stylesheet" href="style.css?v=3">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100b0b"><title>ШАПИТО — Цирк за кулисами</title><link rel="stylesheet" href="style.css?v=4">
 </head><body>
 <div class="intro" id="intro">
-  <div class="hero-art"></div><div class="hero-shadow"></div><div class="stage-ripple" aria-hidden="true"></div>
+  <div class="hero-art"></div><canvas id="puppetCanvas" class="puppet-canvas" aria-hidden="true"></canvas><div class="hero-shadow"></div><div class="stage-ripple" aria-hidden="true"></div>
   <div class="entrance">
     <p class="eyebrow">Добро пожаловать в цирк</p>
     <h1>ШАПИТО</h1>
@@ -24,4 +24,4 @@
 <footer><span>ШАПИТО</span><span>Занавес не закрывается.</span></footer>
 </main>
 <dialog id="claimDialog"><form id="claimForm"><button class="close" type="button" aria-label="Закрыть" id="closeDialog">×</button><p class="eyebrow">Вступление в труппу</p><h2 id="claimTitle"></h2><p id="claimDesc">Укажи публичный Telegram-канал, который ведёшь.</p><label>Твоё имя или псевдоним<input id="alias" maxlength="60" required autocomplete="nickname" placeholder="Имя на афише"></label><label>Telegram-канал<input id="channel" required placeholder="@channel или https://t.me/channel"></label><label class="consent"><input type="checkbox" required> Я управляю этим каналом и разрешаю публикацию новых постов и обработку материалов ИИ для комментариев.</label><button class="primary" type="submit">Выбрать роль</button><p id="claimResult" role="status"></p></form></dialog>
-<dialog id="suggestDialog"><form id="suggestForm"><button class="close" type="button" aria-label="Закрыть" id="closeSuggest">×</button><h2>Предложить работу</h2><label>Псевдоним (необязательно)<input id="suggestAlias" maxlength="36" placeholder="Безымянный"></label><label>Твоя работа или описание<textarea id="suggestText" maxlength="1400" rows="5" required placeholder="Расскажи о своей работе"></textarea></label><label>Ссылка на работу (необязательно)<input id="suggestUrl" type="url" maxlength="1200" placeholder="https://..."></label><p>После одобрения артистом работа и псевдоним станут видны всем посетителям.</p><button type="submit" class="primary">Отправить на рассмотрение</button><p id="suggestStatus" role="status"></p></form></dialog><script src="config.js?v=3"></script><script src="app.js?v=3"></script></body></html>
+<dialog id="suggestDialog"><form id="suggestForm"><button class="close" type="button" aria-label="Закрыть" id="closeSuggest">×</button><h2>Предложить работу</h2><label>Псевдоним (необязательно)<input id="suggestAlias" maxlength="36" placeholder="Безымянный"></label><label>Твоя работа или описание<textarea id="suggestText" maxlength="1400" rows="5" required placeholder="Расскажи о своей работе"></textarea></label><label>Ссылка на работу (необязательно)<input id="suggestUrl" type="url" maxlength="1200" placeholder="https://..."></label><p>После одобрения артистом работа и псевдоним станут видны всем посетителям.</p><button type="submit" class="primary">Отправить на рассмотрение</button><p id="suggestStatus" role="status"></p></form></dialog><script src="config.js?v=3"></script><script src="app.js?v=4"></script><script src="puppet.js?v=1"></script></body></html>

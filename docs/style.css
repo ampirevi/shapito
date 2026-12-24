@@ -79,3 +79,26 @@ dialog::backdrop{background:#030002dc;backdrop-filter:blur(7px)}
 .visitor-write input,.visitor-write textarea,dialog textarea{background:#080507;color:var(--text);border:1px solid #69333e;width:100%;padding:10px;font:inherit;resize:vertical;min-width:0}
 .visitor-write .primary{justify-self:start}
 #suggestDialog h2{font-size:clamp(2rem,7vw,3rem)}#suggestDialog label{color:#dcc8c0}#suggestDialog p{font-size:.85rem}
+
+/* Exact supplied arena and independently articulated foreground puppet. */
+body{background:#050305;background-image:linear-gradient(180deg,#05030588,#050305e6 58%,#050305e8),url('assets/arena-reference.webp');background-size:cover;background-position:center;background-attachment:fixed}
+.intro{align-items:end;min-height:100svh;background:#030203}
+.hero-art{background:url('assets/arena-reference.webp') center center/cover no-repeat;filter:brightness(.77) saturate(.82);transform:none}
+.intro.open .hero-art{animation:none}
+.puppet-canvas{position:absolute;z-index:-1;pointer-events:none;top:-2.3svh;left:50%;width:min(112vw,196svh);max-width:none;height:auto;transform:translateX(-50%);filter:brightness(.77) contrast(1.13) saturate(.78) drop-shadow(0 10px 24px #000b);opacity:0}
+.puppet-canvas.rig-ready{opacity:1}
+.hero-shadow{background:linear-gradient(0deg,#020103ee 0%,#02010388 14%,transparent 40%),radial-gradient(ellipse at 48% 38%,transparent 35%,#02010275 83%);box-shadow:inset 0 0 120px 24px #02010277}
+.stage-ripple{background:radial-gradient(ellipse at 66% 19%,#57151942,transparent 58%);opacity:.2;animation:stagePulse 11s ease-in-out infinite}
+.entrance{align-self:end;margin:0 auto clamp(23px,5vh,57px);padding:0 20px;max-width:min(100%,760px);text-align:center;position:relative;z-index:1}
+.entrance h1{font-size:clamp(3.2rem,7.2vw,7.5rem);text-shadow:0 3px 1px #34090c,0 0 25px #000,0 7px 40px #000;white-space:nowrap}
+.entrance-sub{margin:4px 0 12px;color:#c0a99c;font-size:clamp(.95rem,1.5vw,1.25rem)}
+.entrance .eyebrow{margin-bottom:5px;font-size:.61rem;color:#c28d82;text-shadow:0 2px 6px #000}
+.entrance .primary{padding:11px 22px}
+.entrance .sound-toggle{margin:0 auto;padding:7px 2px}
+.curtain{z-index:3}.curtain-trim{z-index:4}.open-curtain{z-index:5}
+.arena-head{min-height:clamp(330px,49vw,560px);max-width:none;align-items:end;padding-bottom:45px;padding-left:max(clamp(18px,5vw,75px),calc((100vw - 1200px)/2));padding-right:max(clamp(18px,5vw,75px),calc((100vw - 1200px)/2))}
+.arena-head:before{background:linear-gradient(0deg,#050305 0%,#05030588 25%,#05030500 57%,#05030522 100%),linear-gradient(90deg,#05030593 0%,transparent 50%,#05030550 100%),url('assets/arena-reference.webp') center 65%/cover}
+.arena-head h2{font-size:clamp(3.5rem,7.6vw,7.4rem)}
+.role{background:linear-gradient(145deg,#170a0fe8,#090608f2 65%)}
+@media(max-width:760px){.puppet-canvas{top:9svh;left:44%;width:166vw;filter:brightness(.79) contrast(1.1) saturate(.8) drop-shadow(0 8px 18px #000b)}.hero-shadow{background:linear-gradient(0deg,#020103fa 0%,#020103a8 20%,transparent 60%),radial-gradient(ellipse at center,transparent,#02010380 90%)}.entrance{margin:0 auto 7svh;text-align:center;padding:0 12px}.entrance h1{font-size:clamp(3rem,15.2vw,6.1rem)}.entrance .sound-toggle{margin:0 auto}.arena-head{min-height:310px;justify-content:end;align-items:start;background:none;padding-bottom:25px}.arena-head:before{background-position:center 65%}.arena-head h2{font-size:4rem}}
+@media(prefers-reduced-motion:reduce){.stage-ripple,.entrance .primary{animation:none}}
