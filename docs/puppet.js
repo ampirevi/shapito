@@ -1,7 +1,7 @@
 /* SHAPITO: continuous joint deformation, no detached image fragments. */
 (()=>{
 'use strict';
-const view=document.querySelector('#puppetCanvas'),intro=document.querySelector('#intro');
+let view=document.querySelector('#puppetCanvas');const intro=document.querySelector('#intro');
 if(!view||!intro)return;
 const W=2048,H=1152;view.width=Math.min(W,Math.max(1000,Math.round(innerWidth*1.12)));view.height=Math.round(view.width*H/W);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -41,7 +41,7 @@ function matte(source){
   }
   const edge=minX===0||maxX===W-1||minY===0||maxY===H-1;
   const maskPaint=minX>=1150&&maxX<=1565&&minY>=80&&maxY<=470;
-  if(edge||(!maskPaint&&end>=75))for(let j=0;j<end;j++)mask[queue[j]]=1;
+  if(edge||(!maskPaint&&end>=20))for(let j=0;j<end;j++)mask[queue[j]]=1;
  }
  // Distance to the removed backdrop. A narrow, luminance-aware matte removes
  // antialiasing and white spill while leaving the dark thin suspension strings.
@@ -99,6 +99,54 @@ function gpu(source){
  const loc=gl.getUniformLocation(program,'uMotion[0]');gl.viewport(0,0,view.width,view.height);
  return motion=>{gl.uniform3fv(loc,motion);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
 }
+function cpu(source,canvas){
+ const c=canvas.getContext('2d',{alpha:true});if(!c)return null;
+ const groups=[[0],[1,2,3,4,5],[6,7,8,9,10]].map((ids,index)=>{
+  const left=Math.max(0,Math.floor(Math.min(...ids.map(i=>joints[i].center[0]-joints[i].radii[0]))-4));
+  const right=Math.min(W,Math.ceil(Math.max(...ids.map(i=>joints[i].center[0]+joints[i].radii[0]))+4));
+  const top=Math.max(0,Math.floor(Math.min(...ids.map(i=>joints[i].center[1]-joints[i].radii[1]))-4));
+  const bottom=Math.min(H,Math.ceil(Math.max(...ids.map(i=>joints[i].center[1]+joints[i].radii[1]))+4));
+  const nx=index===0?10:index===1?13:10,ny=index===0?9:index===1?11:8,pts=[],tris=[];
+  for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++)pts.push([left+(right-left)*x/nx,top+(bottom-top)*y/ny]);
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const a=y*(nx+1)+x,b=a+1,d=a+nx+1,e=d+1;tris.push([a,b,e],[a,e,d])}
+  return {ids,left,top,w:right-left,h:bottom-top,pts,tris};
+ });
+ const smooth=(a,b,t)=>{const z=clamp((t-a)/(b-a),0,1);return z*z*(3-2*z)};
+ // Forward deformation of a single continuous mesh. Joint influence fades
+ // before each patch edge, so neither the neck nor the fingers detach.
+ function deform(p,ids,m){
+  let x=p[0],y=p[1],dx=0,dy=0;
+  for(const i of ids){
+   const j=joints[i],a=m[i*3],tx=m[i*3+1],ty=m[i*3+2];
+   if(Math.abs(a)+Math.abs(tx)+Math.abs(ty)<.00001)continue;
+   const d=Math.hypot((x-j.center[0])/j.radii[0],(y-j.center[1])/j.radii[1]),w=1-smooth(.48,1,d);if(!w)continue;
+   const qx=x-j.pivot[0],qy=y-j.pivot[1],co=Math.cos(a),si=Math.sin(a);
+   dx+=(co*qx-si*qy-qx+tx)*w;dy+=(si*qx+co*qy-qy+ty)*w;
+  }
+  return [x+dx,y+dy];
+ }
+ function triangle(s0,s1,s2,d0,d1,d2,g){
+  const u=s1[0]-s0[0],v=s1[1]-s0[1],w=s2[0]-s0[0],z=s2[1]-s0[1],det=u*z-v*w;
+  const ax=d1[0]-d0[0],ay=d1[1]-d0[1],bx=d2[0]-d0[0],by=d2[1]-d0[1];
+  const a=(ax*z-bx*v)/det,b=(ay*z-by*v)/det,cc=(bx*u-ax*w)/det,d=(by*u-ay*w)/det,e=d0[0]-a*s0[0]-cc*s0[1],f=d0[1]-b*s0[0]-d*s0[1];
+  c.save();
+  // Half-pixel triangle overlap prevents antialiased mesh seams.
+  const mx=(d0[0]+d1[0]+d2[0])/3,my=(d0[1]+d1[1]+d2[1])/3;
+  const ext=p=>{const x=p[0]-mx,y=p[1]-my,l=Math.hypot(x,y)||1;return [p[0]+x/l*.8,p[1]+y/l*.8]};
+  const p=ext(d0),q=ext(d1),r=ext(d2);
+  c.beginPath();c.moveTo(...p);c.lineTo(...q);c.lineTo(...r);c.closePath();c.clip();
+  c.transform(a,b,cc,d,e,f);c.drawImage(source,g.left,g.top,g.w,g.h,g.left,g.top,g.w,g.h);c.restore();
+ }
+ return m=>{
+  c.clearRect(0,0,W,H);c.drawImage(source,0,0);
+  for(const g of groups){
+   if(!g.ids.some(i=>Math.abs(m[i*3])+Math.abs(m[i*3+1])+Math.abs(m[i*3+2])>.002))continue;
+   const dst=g.pts.map(p=>deform(p,g.ids,m));c.save();c.beginPath();c.rect(g.left,g.top,g.w,g.h);c.clip();c.clearRect(g.left,g.top,g.w,g.h);
+   for(const [a,b,d] of g.tris)triangle(g.pts[a],g.pts[b],g.pts[d],dst[a],dst[b],dst[d],g);
+   c.restore();
+  }
+ };
+}
 const motion=new Float32Array(joints.length*3);
 function render(t,still=false){
  if(!ready||!renderer)return;
@@ -123,10 +171,10 @@ function compile(){
  const src=surface(W,H),c=src.getContext('2d',{willReadFrequently:true});c.drawImage(img,0,0,W,H);matte(src);
  try{renderer=gpu(src)}catch(e){console.warn('Puppet GPU unavailable',e)}
  if(!renderer){
-  // Separate static canvas avoids blank artwork when WebGL is unavailable.
-  const fallback=surface(W,H);fallback.id=view.id;fallback.className=view.className;fallback.setAttribute('aria-hidden','true');fallback.getContext('2d').drawImage(src,0,0);view.replaceWith(fallback);fallback.classList.add('rig-ready');return;
+  // CPU mesh keeps the same choreography on browsers without WebGL.
+  const fallback=surface(W,H);fallback.id=view.id;fallback.className=view.className;fallback.setAttribute('aria-hidden','true');view.replaceWith(fallback);view=fallback;renderer=cpu(src,view);if(!renderer)return;
  }
- ready=true;render(performance.now(),true);view.classList.add('rig-ready');wake();
+ ready=true;view.dataset.rig='continuous';render(performance.now(),true);view.classList.add('rig-ready');wake();
 }
 new MutationObserver(wake).observe(intro,{attributes:true,attributeFilter:['class','hidden']});
 document.addEventListener('visibilitychange',wake);if(reduced.addEventListener)reduced.addEventListener('change',wake);
