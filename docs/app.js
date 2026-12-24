@@ -21,9 +21,9 @@ carnivalMusic.addEventListener('ended',()=>{musicIndex=(musicIndex+1)%musicFiles
 function startAmbience(){if(sound&&carnivalMusic.paused)carnivalMusic.play().catch(()=>{});}
 function toggleSound(){sound=!sound;for(let id of ['#sound','#arenaSound']){let el=$(id);if(el){el.textContent=sound?'Звук включён':'Звук выключен';el.setAttribute('aria-pressed',String(sound))}}if(!sound){window.speechSynthesis?.cancel();carnivalMusic.pause();audioContext?.suspend().catch(()=>{})}else{context();startAmbience()}}
 function speak(){if(!sound)return;const fallback=()=>{if(!('speechSynthesis' in window))return;let u=new SpeechSynthesisUtterance('Welcome to the circus.');u.lang='en-GB';u.rate=.67;u.pitch=.35;let voices=speechSynthesis.getVoices();u.voice=voices.find(v=>/en[-_]GB/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));speechSynthesis.speak(u)};if(window.SHAPITO_VOICE_FILE){new Audio(window.SHAPITO_VOICE_FILE).play().catch(fallback)}else fallback()}
-function openCurtain(){if($('#intro').classList.contains('open'))return;$('#intro').classList.add('open');creak();startAmbience();speak()}
+function openCurtain(){if($('#intro').classList.contains('open'))return;$('#intro').classList.add('open');try{startAmbience()}catch(e){console.warn('Music unavailable',e)}try{creak()}catch(e){console.warn('Audio effect unavailable',e)}try{speak()}catch(e){console.warn('Voice unavailable',e)}}
 $('#openCurtain').onclick=openCurtain;$('#sound').onclick=toggleSound;$('#arenaSound').onclick=toggleSound;
-$('#enter').onclick=()=>{bell();$('#intro').hidden=true;$('#circus').hidden=false;window.scrollTo(0,0);refresh()};
+$('#enter').onclick=()=>{$('#intro').hidden=true;$('#circus').hidden=false;window.scrollTo(0,0);refresh();try{startAmbience()}catch(e){console.warn('Music unavailable',e)}try{bell()}catch(e){console.warn('Audio effect unavailable',e)}};
 $('#backIntro').onclick=()=>{$('#circus').hidden=true;$('#intro').hidden=false;$('#intro').classList.remove('open');window.scrollTo(0,0)};
 $('#joinNav').href='#troupe';$('#refresh').onclick=refresh;
 for(let [id,name]of roles){let o=node('option',name);o.value=id;$('#filter').append(o)}let guestOption=node('option','Гости арены');guestOption.value='guest';$('#filter').append(guestOption);$('#filter').onchange=render;
